@@ -1,0 +1,785 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mimos & Decor - Gestão de Pedidos</title>
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&family=Orbitron:wght@400;700&display=swap" rel="stylesheet">
+    <!-- Libraries for Export -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.28/jspdf.plugin.autotable.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    
+    <style>
+        :root {
+            /* Paleta baseada na Logo (Rose Gold / Ouro Rosé) */
+            --primary-rose: #C59D8E;
+            --dark-rose: #A37E71;
+            --light-rose: #E8D5CF;
+            --bg-light: #F9F7F6;
+            --card-bg: #ffffff;
+            --text-dark: #4A3F3B;
+            --text-muted: #8E8481;
+            --danger: #e74c3c;
+            --success: #27ae60;
+            --warning: #f39c12;
+            --info: #3498db;
+            --transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Inter', sans-serif;
+        }
+
+        body {
+            background-color: var(--bg-light);
+            color: var(--text-dark);
+            overflow-x: hidden;
+            min-height: 100vh;
+        }
+
+        /* Scrollbar Customizada */
+        ::-webkit-scrollbar { width: 8px; }
+        ::-webkit-scrollbar-track { background: var(--bg-light); }
+        ::-webkit-scrollbar-thumb { background: var(--primary-rose); border-radius: 4px; }
+
+        /* Header & Logo */
+        header {
+            background: #ffffff;
+            padding: 1rem 2rem;
+            border-bottom: 1px solid var(--light-rose);
+            box-shadow: 0 2px 15px rgba(197, 157, 142, 0.15);
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .brand-wrapper {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .logo-img {
+            height: 60px;
+            width: 60px;
+            object-fit: contain;
+            border-radius: 50%;
+            background: #fff;
+        }
+
+        .logo-container h1 {
+            font-family: 'Inter', sans-serif;
+            color: var(--primary-rose);
+            font-weight: 700;
+            font-size: 1.4rem;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .logo-subtitle {
+            font-size: 0.75rem;
+            color: var(--text-muted);
+            letter-spacing: 3px;
+            text-transform: uppercase;
+        }
+
+        /* Dashboard Stats */
+        .dashboard-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 1.5rem;
+            padding: 2rem 1.5rem;
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        .stat-card {
+            background: var(--card-bg);
+            padding: 1.5rem;
+            border-radius: 16px;
+            border: 1px solid var(--light-rose);
+            text-align: left;
+            transition: var(--transition);
+            box-shadow: 0 4px 6px rgba(0,0,0,0.02);
+        }
+
+        .stat-card:hover { transform: translateY(-5px); box-shadow: 0 8px 20px rgba(197, 157, 142, 0.2); }
+        .stat-card h3 { font-size: 0.75rem; color: var(--text-muted); text-transform: uppercase; margin-bottom: 0.5rem; font-weight: 700; }
+        .stat-card p { font-size: 1.8rem; font-weight: 700; color: var(--text-dark); }
+        .stat-card.money p { color: var(--dark-rose); }
+
+        /* Main Controls */
+        .controls {
+            padding: 0 1.5rem;
+            max-width: 1200px;
+            margin: 0 auto;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 15px;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .search-box {
+            flex: 1;
+            min-width: 300px;
+            position: relative;
+        }
+
+        .search-box input {
+            width: 100%;
+            padding: 14px 45px 14px 20px;
+            background: #fff;
+            border: 1px solid var(--light-rose);
+            border-radius: 12px;
+            color: var(--text-dark);
+            outline: none;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.03);
+        }
+
+        .search-box i {
+            position: absolute;
+            right: 20px;
+            top: 50%;
+            transform: translateY(-50%);
+            color: var(--primary-rose);
+        }
+
+        .action-buttons {
+            display: flex;
+            gap: 10px;
+        }
+
+        .btn {
+            padding: 12px 24px;
+            border: none;
+            border-radius: 12px;
+            cursor: pointer;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            transition: var(--transition);
+            font-size: 0.9rem;
+        }
+
+        .btn-add { background: var(--primary-rose); color: white; }
+        .btn-add:hover { background: var(--dark-rose); box-shadow: 0 4px 12px rgba(197, 157, 142, 0.4); }
+        .btn-export { background: #fff; color: var(--text-dark); border: 1px solid var(--light-rose); }
+        .btn-export:hover { background: var(--bg-light); }
+        .btn-clear { background: #fff; color: var(--danger); border: 1px solid #ffcccc; }
+
+        /* Filters */
+        .filters {
+            padding: 1.5rem;
+            max-width: 1200px;
+            margin: 0 auto;
+            display: flex;
+            gap: 12px;
+            overflow-x: auto;
+        }
+
+        .filter-select {
+            background: #fff;
+            color: var(--text-dark);
+            border: 1px solid var(--light-rose);
+            padding: 10px 15px;
+            border-radius: 10px;
+            font-size: 0.85rem;
+            outline: none;
+            cursor: pointer;
+        }
+
+        /* Order Grid */
+        .orders-container {
+            padding: 1.5rem;
+            max-width: 1200px;
+            margin: 0 auto;
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
+            gap: 2rem;
+        }
+
+        .order-card {
+            background: var(--card-bg);
+            border: 1px solid var(--light-rose);
+            border-radius: 20px;
+            padding: 1.8rem;
+            position: relative;
+            transition: var(--transition);
+            animation: fadeIn 0.5s ease;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.03);
+        }
+
+        .order-card:hover {
+            transform: translateY(-8px);
+            box-shadow: 0 15px 35px rgba(197, 157, 142, 0.15);
+            border-color: var(--primary-rose);
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(15px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .priority-badge {
+            position: absolute;
+            top: 15px;
+            right: 15px;
+            padding: 4px 10px;
+            border-radius: 8px;
+            font-size: 0.65rem;
+            font-weight: 800;
+            text-transform: uppercase;
+        }
+
+        .prio-alta { background: #fee2e2; color: #ef4444; }
+        .prio-media { background: #fef3c7; color: #d97706; }
+        .prio-baixa { background: #dcfce7; color: #16a34a; }
+
+        .order-header {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 1.2rem;
+            border-bottom: 1px solid var(--bg-light);
+            padding-bottom: 0.8rem;
+        }
+
+        .order-id { color: var(--primary-rose); font-weight: 700; font-size: 0.85rem; }
+        .order-date { font-size: 0.8rem; color: var(--text-muted); }
+
+        .client-name { font-size: 1.3rem; font-weight: 700; margin-bottom: 4px; color: var(--text-dark); }
+        .product-name { font-size: 1rem; color: var(--text-muted); margin-bottom: 15px; display: flex; align-items: center; gap: 8px; }
+
+        .order-details {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+            margin-bottom: 1.5rem;
+            padding: 15px;
+            background: var(--bg-light);
+            border-radius: 12px;
+            font-size: 0.85rem;
+        }
+
+        .detail-item span { color: var(--text-muted); display: block; font-size: 0.7rem; text-transform: uppercase; font-weight: 600; margin-bottom: 2px; }
+        .detail-item strong { color: var(--text-dark); font-size: 0.95rem; }
+
+        .status-pill {
+            display: inline-block;
+            padding: 6px 14px;
+            border-radius: 25px;
+            font-size: 0.75rem;
+            font-weight: 700;
+            margin-bottom: 1.5rem;
+        }
+
+        .status-pendente { background: #fff7ed; color: #ea580c; border: 1px solid #ffedd5; }
+        .status-produzindo { background: #eff6ff; color: #2563eb; border: 1px solid #dbeafe; }
+        .status-finalizado { background: #f0fdf4; color: #16a34a; border: 1px solid #dcfce7; }
+        .status-entregue { background: #f9fafb; color: #6b7280; border: 1px solid #f3f4f6; }
+
+        .order-actions {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 10px;
+        }
+
+        .btn-sm { padding: 10px; font-size: 0.8rem; justify-content: center; }
+        .btn-whatsapp { background: #25D366; color: white; grid-column: span 2; }
+        .btn-edit { background: #f3f4f6; color: #4b5563; }
+        .btn-delete { background: #fff1f2; color: #e11d48; }
+        .btn-finish { background: var(--primary-rose); color: white; grid-column: span 2; }
+
+        /* Modal */
+        .modal {
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(74, 63, 59, 0.6);
+            display: none;
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+            backdrop-filter: blur(8px);
+        }
+
+        .modal-content {
+            background: #ffffff;
+            width: 90%;
+            max-width: 550px;
+            border-radius: 24px;
+            padding: 2.5rem;
+            max-height: 90vh;
+            overflow-y: auto;
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25);
+        }
+
+        .form-group { margin-bottom: 1.5rem; }
+        .form-group label { display: block; font-size: 0.8rem; color: var(--text-dark); font-weight: 600; margin-bottom: 8px; }
+        .form-group input, .form-group select, .form-group textarea {
+            width: 100%;
+            padding: 12px 15px;
+            background: var(--bg-light);
+            border: 1px solid var(--light-rose);
+            border-radius: 12px;
+            color: var(--text-dark);
+            outline: none;
+            transition: var(--transition);
+        }
+        .form-group input:focus { border-color: var(--primary-rose); background: #fff; }
+
+        /* Notification */
+        #notification {
+            position: fixed;
+            bottom: 30px;
+            right: 30px;
+            padding: 18px 30px;
+            border-radius: 15px;
+            background: #fff;
+            color: var(--text-dark);
+            border-left: 6px solid var(--primary-rose);
+            box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+            transform: translateX(250%);
+            transition: transform 0.5s cubic-bezier(0.68, -0.55, 0.27, 1.55);
+            z-index: 10000;
+            font-weight: 600;
+        }
+
+        #notification.show { transform: translateX(0); }
+
+        @media (max-width: 650px) {
+            header { flex-direction: column; gap: 15px; text-align: center; padding: 1.5rem 1rem; }
+            .brand-wrapper { flex-direction: column; }
+            .dashboard-grid { grid-template-columns: 1fr 1fr; padding: 1rem; }
+            .controls { padding: 1rem; }
+            .search-box { min-width: 100%; }
+            .action-buttons { width: 100%; display: grid; grid-template-columns: 1fr 1fr; }
+            .btn-add { grid-column: span 2; }
+            .orders-container { grid-template-columns: 1fr; padding: 1rem; }
+        }
+    </style>
+</head>
+<body>
+
+    <header>
+        <div class="brand-wrapper">
+            <img src="https://api.typedream.com/v0/document/public/1fe917cb-8e8f-4483-b6a4-ff3456f27f26_Gemini_Generated_Image_j5utoij5utoij5ut_png.png" 
+                 alt="Mimos & Decor Logo" class="logo-img" onerror="this.src='https://via.placeholder.com/60?text=M%26D'">
+            <div class="logo-container">
+                <h1>Mimos & Decor</h1>
+                <div class="logo-subtitle">Gestão de Pedidos</div>
+            </div>
+        </div>
+        <div class="logo-icons" style="display: flex; gap: 20px; color: var(--primary-rose); font-size: 1.4rem;">
+            <i class="fas fa-cube"></i>
+            <i class="fas fa-bolt"></i>
+            <i class="fas fa-heart"></i>
+        </div>
+    </header>
+
+    <div class="dashboard-grid">
+        <div class="stat-card">
+            <h3>Total Pedidos</h3>
+            <p id="stat-total">0</p>
+        </div>
+        <div class="stat-card">
+            <h3>Pendentes</h3>
+            <p id="stat-pendentes">0</p>
+        </div>
+        <div class="stat-card">
+            <h3>Finalizados</h3>
+            <p id="stat-finalizados">0</p>
+        </div>
+        <div class="stat-card money">
+            <h3>Faturamento</h3>
+            <p id="stat-valor">R$ 0,00</p>
+        </div>
+    </div>
+
+    <div class="controls">
+        <div class="search-box">
+            <input type="text" id="searchInput" placeholder="Buscar por cliente ou produto..." oninput="renderOrders()">
+            <i class="fas fa-search"></i>
+        </div>
+        <div class="action-buttons">
+            <button class="btn btn-add" onclick="openModal()">
+                <i class="fas fa-plus"></i> Novo Pedido
+            </button>
+            <button class="btn btn-export" onclick="exportExcel()">
+                <i class="fas fa-file-excel"></i> Excel
+            </button>
+            <button class="btn btn-export" onclick="exportPDF()">
+                <i class="fas fa-file-pdf"></i> PDF
+            </button>
+        </div>
+    </div>
+
+    <div class="filters">
+        <select id="filterStatus" class="filter-select" onchange="renderOrders()">
+            <option value="todos">Status: Todos</option>
+            <option value="Pendente">Pendente</option>
+            <option value="Produzindo">Produzindo</option>
+            <option value="Finalizado">Finalizado</option>
+            <option value="Entregue">Entregue</option>
+        </select>
+        <select id="filterType" class="filter-select" onchange="renderOrders()">
+            <option value="todos">Tipo: Todos</option>
+            <option value="Impressão 3D">Impressão 3D</option>
+            <option value="Corte a Laser">Corte a Laser</option>
+            <option value="Ambos">Ambos</option>
+        </select>
+        <select id="filterPriority" class="filter-select" onchange="renderOrders()">
+            <option value="todos">Prioridade: Todas</option>
+            <option value="Alta">Alta</option>
+            <option value="Média">Média</option>
+            <option value="Baixa">Baixa</option>
+        </select>
+        <button class="btn btn-clear btn-sm" onclick="clearDelivered()" style="white-space: nowrap;">
+            <i class="fas fa-broom"></i> Limpar Entregues
+        </button>
+    </div>
+
+    <main class="orders-container" id="ordersGrid">
+        <!-- JS Renders here -->
+    </main>
+
+    <!-- Modal -->
+    <div class="modal" id="orderModal">
+        <div class="modal-content">
+            <h2 id="modalTitle" style="color: var(--text-dark); margin-bottom: 2rem; font-weight: 700;">Novo Pedido</h2>
+            <form id="orderForm">
+                <input type="hidden" id="editId">
+                
+                <div class="form-group">
+                    <label>Cliente</label>
+                    <input type="text" id="clientName" required placeholder="Nome completo">
+                </div>
+
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>WhatsApp</label>
+                        <input type="text" id="clientWhatsapp" required placeholder="79998248417">
+                    </div>
+                    <div class="form-group">
+                        <label>Prioridade</label>
+                        <select id="orderPriority">
+                            <option value="Baixa">Baixa</option>
+                            <option value="Média" selected>Média</option>
+                            <option value="Alta">Alta</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label>Produto</label>
+                    <input type="text" id="productName" required placeholder="Ex: Luminária Personalizada">
+                </div>
+
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>Serviço</label>
+                        <select id="serviceType">
+                            <option value="Impressão 3D">Impressão 3D</option>
+                            <option value="Corte a Laser">Corte a Laser</option>
+                            <option value="Ambos">Ambos</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>Status Inicial</label>
+                        <select id="orderStatus">
+                            <option value="Pendente">Pendente</option>
+                            <option value="Produzindo">Produzindo</option>
+                            <option value="Finalizado">Finalizado</option>
+                            <option value="Entregue">Entregue</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>Qtd</label>
+                        <input type="number" id="orderQty" value="1" min="1" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Valor Unitário (R$)</label>
+                        <input type="number" id="orderPrice" step="0.01" required placeholder="0.00">
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label>Data de Entrega</label>
+                    <input type="date" id="deliveryDate" required>
+                </div>
+
+                <div class="form-group">
+                    <label>Observações</label>
+                    <textarea id="orderObs" rows="3" placeholder="Materiais, cores, detalhes específicos..."></textarea>
+                </div>
+
+                <div style="display: flex; gap: 12px; margin-top: 1rem;">
+                    <button type="button" class="btn btn-export" style="flex: 1" onclick="closeModal()">Cancelar</button>
+                    <button type="submit" class="btn btn-add" style="flex: 1">Gravar Pedido</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <div id="notification"></div>
+    <audio id="notifSound" src="https://assets.mixkit.co/active_storage/sfx/2869/2869-preview.mp3"></audio>
+
+    <script>
+        let orders = JSON.parse(localStorage.getItem('mimos_orders_v2')) || [];
+        const MY_PHONE = "79998248417";
+
+        const ordersGrid = document.getElementById('ordersGrid');
+        const orderModal = document.getElementById('orderModal');
+        const orderForm = document.getElementById('orderForm');
+        const notifSound = document.getElementById('notifSound');
+        const notification = document.getElementById('notification');
+
+        function save() {
+            localStorage.setItem('mimos_orders_v2', JSON.stringify(orders));
+            updateStats();
+        }
+
+        function updateStats() {
+            document.getElementById('stat-total').textContent = orders.length;
+            document.getElementById('stat-pendentes').textContent = orders.filter(o => ['Pendente', 'Produzindo'].includes(o.status)).length;
+            document.getElementById('stat-finalizados').textContent = orders.filter(o => o.status === 'Finalizado').length;
+            
+            const total = orders.reduce((acc, curr) => acc + (parseFloat(curr.price) * parseInt(curr.qty)), 0);
+            document.getElementById('stat-valor').textContent = `R$ ${total.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}`;
+        }
+
+        function notify(msg) {
+            notification.textContent = msg;
+            notification.classList.add('show');
+            try { notifSound.play(); } catch(e) {}
+            setTimeout(() => notification.classList.remove('show'), 3500);
+        }
+
+        function openModal(id = null) {
+            orderForm.reset();
+            document.getElementById('editId').value = "";
+            document.getElementById('modalTitle').textContent = "Cadastrar Pedido";
+            
+            if (id) {
+                const o = orders.find(x => x.id === id);
+                if (o) {
+                    document.getElementById('modalTitle').textContent = "Editar Pedido";
+                    document.getElementById('editId').value = o.id;
+                    document.getElementById('clientName').value = o.client;
+                    document.getElementById('clientWhatsapp').value = o.whatsapp;
+                    document.getElementById('orderPriority').value = o.priority;
+                    document.getElementById('productName').value = o.product;
+                    document.getElementById('serviceType').value = o.type;
+                    document.getElementById('orderStatus').value = o.status;
+                    document.getElementById('orderQty').value = o.qty;
+                    document.getElementById('orderPrice').value = o.price;
+                    document.getElementById('deliveryDate').value = o.deadline;
+                    document.getElementById('orderObs').value = o.obs || "";
+                }
+            } else {
+                document.getElementById('deliveryDate').value = new Date().toISOString().split('T')[0];
+            }
+            orderModal.style.display = 'flex';
+        }
+
+        function closeModal() { orderModal.style.display = 'none'; }
+
+        orderForm.onsubmit = (e) => {
+            e.preventDefault();
+            const id = document.getElementById('editId').value;
+            
+            const data = {
+                id: id || Date.now().toString(),
+                client: document.getElementById('clientName').value,
+                whatsapp: document.getElementById('clientWhatsapp').value,
+                priority: document.getElementById('orderPriority').value,
+                product: document.getElementById('productName').value,
+                type: document.getElementById('serviceType').value,
+                status: document.getElementById('orderStatus').value,
+                qty: document.getElementById('orderQty').value,
+                price: document.getElementById('orderPrice').value,
+                deadline: document.getElementById('deliveryDate').value,
+                obs: document.getElementById('orderObs').value,
+                created: id ? orders.find(x => x.id === id).created : new Date().toISOString()
+            };
+
+            if (id) {
+                const idx = orders.findIndex(x => x.id === id);
+                orders[idx] = data;
+                notify("Pedido atualizado!");
+            } else {
+                orders.push(data);
+                notify("Pedido adicionado à lista!");
+            }
+
+            save();
+            closeModal();
+            renderOrders();
+        };
+
+        function deleteOrder(id) {
+            orders = orders.filter(x => x.id !== id);
+            save();
+            renderOrders();
+            const count = orders.filter(o => o.status === 'Pendente').length;
+            notify(`Removido! Restam ${count} pedidos pendentes.`);
+        }
+
+        function finish(id) {
+            const o = orders.find(x => x.id === id);
+            o.status = 'Finalizado';
+            save();
+            renderOrders();
+            notify("Pedido finalizado com sucesso!");
+            sendZap(id, true);
+        }
+
+        function sendZap(id, isDone = false) {
+            const o = orders.find(x => x.id === id);
+            const msg = isDone 
+                ? `Olá! Seu pedido da Mimos & Decor (${o.product}) foi finalizado e está pronto para entrega 🚀`
+                : `Olá, aqui é da Mimos & Decor! Seu pedido de ${o.product} está em andamento 😊`;
+            
+            const phone = o.whatsapp.replace(/\D/g, '');
+            window.open(`https://wa.me/55${phone}?text=${encodeURIComponent(msg)}`, '_blank');
+        }
+
+        function clearDelivered() {
+            orders = orders.filter(x => x.status !== 'Entregue');
+            save();
+            renderOrders();
+            notify("Lista limpa de entregues.");
+        }
+
+        function renderOrders() {
+            const search = document.getElementById('searchInput').value.toLowerCase();
+            const fStatus = document.getElementById('filterStatus').value;
+            const fType = document.getElementById('filterType').value;
+            const fPriority = document.getElementById('filterPriority').value;
+
+            const orderWeight = { 'Pendente': 0, 'Produzindo': 1, 'Finalizado': 2, 'Entregue': 3 };
+
+            let list = orders.filter(o => {
+                const matchSearch = o.client.toLowerCase().includes(search) || o.product.toLowerCase().includes(search);
+                const matchStatus = fStatus === 'todos' || o.status === fStatus;
+                const matchType = fType === 'todos' || o.type === fType;
+                const matchPriority = fPriority === 'todos' || o.priority === fPriority;
+                return matchSearch && matchStatus && matchType && matchPriority;
+            });
+
+            list.sort((a, b) => {
+                if (orderWeight[a.status] !== orderWeight[b.status]) return orderWeight[a.status] - orderWeight[b.status];
+                return new Date(a.deadline) - new Date(b.deadline);
+            });
+
+            ordersGrid.innerHTML = "";
+
+            if (list.length === 0) {
+                ordersGrid.innerHTML = `
+                    <div class="empty-state" style="grid-column: 1/-1; text-align: center; padding: 5rem 1rem; color: var(--text-muted);">
+                        <i class="fas fa-search" style="font-size: 3rem; margin-bottom: 1rem; opacity: 0.3;"></i>
+                        <p>Nenhum pedido encontrado.</p>
+                    </div>
+                `;
+                return;
+            }
+
+            list.forEach(o => {
+                const date = o.deadline.split('-').reverse().join('/');
+                const card = document.createElement('div');
+                card.className = 'order-card';
+                card.innerHTML = `
+                    <div class="priority-badge prio-${o.priority.toLowerCase()}">${o.priority}</div>
+                    <div class="order-header">
+                        <span class="order-id">#${o.id.slice(-4)}</span>
+                        <span class="order-date">Entrega: ${date}</span>
+                    </div>
+                    <div class="client-name">${o.client}</div>
+                    <div class="product-name">
+                        <i class="fas ${o.type === 'Impressão 3D' ? 'fa-cube' : (o.type === 'Corte a Laser' ? 'fa-bolt' : 'fa-layer-group')}"></i>
+                        ${o.product}
+                    </div>
+                    <div class="status-pill status-${o.status.toLowerCase()}">${o.status}</div>
+                    
+                    <div class="order-details">
+                        <div class="detail-item">
+                            <span>Qtd</span>
+                            <strong>${o.qty} un</strong>
+                        </div>
+                        <div class="detail-item">
+                            <span>Total</span>
+                            <strong>R$ ${(o.price * o.qty).toFixed(2)}</strong>
+                        </div>
+                    </div>
+
+                    ${o.obs ? `<p style="font-size: 0.75rem; color: var(--text-muted); margin-bottom: 1.2rem; line-height: 1.4;"><strong>Nota:</strong> ${o.obs}</p>` : ''}
+
+                    <div class="order-actions">
+                        <button class="btn btn-sm btn-whatsapp" onclick="sendZap('${o.id}')">
+                            <i class="fab fa-whatsapp"></i> Enviar Atualização
+                        </button>
+                        <button class="btn btn-sm btn-edit" onclick="openModal('${o.id}')">
+                            <i class="fas fa-pen"></i>
+                        </button>
+                        <button class="btn btn-sm btn-delete" onclick="deleteOrder('${o.id}')">
+                            <i class="fas fa-trash-alt"></i>
+                        </button>
+                        ${o.status !== 'Finalizado' && o.status !== 'Entregue' ? `
+                            <button class="btn btn-sm btn-finish" onclick="finish('${o.id}')">
+                                <i class="fas fa-check-double"></i> Concluir Pedido
+                            </button>
+                        ` : ''}
+                    </div>
+                `;
+                ordersGrid.appendChild(card);
+            });
+        }
+
+        async function exportPDF() {
+            const { jsPDF } = window.jspdf;
+            const doc = new jsPDF();
+            doc.setFontSize(18);
+            doc.setTextColor(197, 157, 142); // Rose Gold
+            doc.text("Mimos & Decor - Relatório de Pedidos", 14, 20);
+            
+            const rows = orders.map(o => [o.id.slice(-4), o.client, o.product, o.status, o.deadline, `R$ ${o.price}`]);
+            doc.autoTable({
+                startY: 30,
+                head: [['ID', 'Cliente', 'Produto', 'Status', 'Prazo', 'Valor']],
+                body: rows,
+                headStyles: { fillColor: [197, 157, 142] }
+            });
+            doc.save("mimos_decor_pedidos.pdf");
+            notify("Relatório PDF baixado!");
+        }
+
+        function exportExcel() {
+            const ws = XLSX.utils.json_to_sheet(orders);
+            const wb = XLSX.utils.book_new();
+            XLSX.utils.book_append_sheet(wb, ws, "Pedidos");
+            XLSX.writeFile(wb, "mimos_decor_pedidos.xlsx");
+            notify("Planilha Excel exportada!");
+        }
+
+        window.onload = () => {
+            updateStats();
+            renderOrders();
+        };
+
+        window.onclick = (e) => { if (e.target == orderModal) closeModal(); }
+    </script>
+</body>
+</html>
